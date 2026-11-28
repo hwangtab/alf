@@ -4,6 +4,8 @@
 > 발행, 회계 데이터(`src/data/accounting.json`), 메일 발송(`scripts/send-mailing.js`) 작업은
 > `CLAUDE.md`의 서식·호칭·배포 순서 규칙을 따르지 않으면 조용히 잘못된 결과가 나간다.
 > 아래 본문은 `CLAUDE.md`와 어긋나지 않게 유지하되, 충돌하면 `CLAUDE.md`가 우선한다.
+> 회계보고 문장 규칙과 "사실 확인 없이 쓰지 말 것"도 `CLAUDE.md`에 있다 — 소식지 회계 단락을
+> 쓰기 전에 반드시 확인한다.
 
 ## Project Structure & Module Organization
 This Next.js App Router repo keeps route code in `src/app`, where each segment (e.g., `gallery`, `videos`, `news`) holds its `page.tsx`, optional loading/error files, and route-specific styles. Reusable UI lives in `src/components` (including `src/components/newsletter/`, the newsletter block renderer), shared types in `src/types`, helpers in `src/utils`, and data files (activities, albums, videos, accounting, newsletters) in `src/data`. Custom fonts are stored in `src/fonts` with display subsets in `public/fonts`, static media in `public/`, and automation scripts in `scripts/`. Keep additional documentation or research artifacts inside `docs/` so runtime bundles stay lean.
