@@ -1,5 +1,17 @@
 # Repository Guidelines
 
+> **이 문서는 개요만 담고 있고 일부 내용이 실제와 다르다. 작업 전에 반드시 `CLAUDE.md`를 읽어라.**
+> `CLAUDE.md`가 이 저장소의 단일 기준 문서다. 특히 소식지(`src/data/newsletters/`) 발행,
+> 회계 데이터(`src/data/accounting.json`), 메일 발송(`scripts/send-mailing.js`) 작업은
+> `CLAUDE.md`의 서식·호칭·배포 순서 규칙을 따르지 않으면 조용히 잘못된 결과가 나간다.
+>
+> 아래 본문의 다음 서술은 낡았다 — `CLAUDE.md`를 신뢰할 것:
+> - "Automated testing is not yet wired in" → `npm test`가 `src/utils/*.test.ts`와
+>   `scripts/lib/*.test.js`를 `node:test` + `tsx`로 돌린다. React Testing Library는 쓰지 않는다.
+> - "`npm run build:prod` adds `next export`" → 그냥 `next build`다. static export는 없다.
+> - "`src/app/globals.css` for tokens or layout resets" → Tailwind `@theme` 블록이 여기 있다.
+> - `src/components/newsletter/`(블록 렌더러)와 `src/types/newsletter.ts`가 빠져 있다.
+
 ## Project Structure & Module Organization
 This Next.js App Router repo keeps route code in `src/app`, where each segment (e.g., `gallery`, `videos`, `news`) holds its `page.tsx`, optional loading/error files, and route-specific styles. Reusable UI lives in `src/components`, helpers in `src/utils`, and data files (timelines, copy decks, metadata) in `src/data`. Custom fonts are stored in `src/fonts`, static media in `public/`, and automation scripts such as `convert-gallery.js` in `scripts/`. Keep any additional documentation or research artifacts inside `docs/` so runtime bundles stay lean.
 
