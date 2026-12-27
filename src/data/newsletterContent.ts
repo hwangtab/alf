@@ -60,6 +60,7 @@ import n58 from './newsletters/58.json';
 import n59 from './newsletters/59.json';
 import n60 from './newsletters/60.json';
 import n61 from './newsletters/61.json';
+import n62 from './newsletters/62.json';
 
 export const newsletterContent: Record<number, NewsletterBlock[]> = {
   1: n1 as NewsletterBlock[],
@@ -123,6 +124,7 @@ export const newsletterContent: Record<number, NewsletterBlock[]> = {
   59: n59 as NewsletterBlock[],
   60: n60 as NewsletterBlock[],
   61: n61 as NewsletterBlock[],
+  62: n62 as NewsletterBlock[],
 };
 
 export const migratedIds = Object.keys(newsletterContent).map(Number);
