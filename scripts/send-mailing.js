@@ -485,10 +485,20 @@ async function main() {
 
   // ── 테스트 발송 ─────────────────────────────────────────────────────
   if (mode === 'test') {
+    // 같은 제목으로 여러 번 테스트하면 Gmail이 같은 대화로 묶어 본문을 '접힌 콘텐츠'로 접는다.
+    // 테스트 메일은 매번 고유한 제목·헤더로 새 대화에 뜨게 한다.
+    const stamp = new Date().toLocaleString('ko-KR', {
+      timeZone: 'Asia/Seoul',
+      year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
+    });
+    const refId = `alf-test-${Date.now()}`;
     console.log(`\n[테스트 발송] → ${testEmail}`);
     const result = await resend.emails.send({
       from: FROM, to: testEmail, replyTo: REPLY_TO,
-      subject: `[테스트] ${subject}`, html, text,
+      subject: `[테스트] ${subject} (${stamp})`,
+      headers: { 'X-Entity-Ref-ID': refId },
+      html, text,
     });
     if (result.error) {
       console.error('  실패:', result.error.message);
