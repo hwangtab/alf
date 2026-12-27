@@ -235,7 +235,7 @@ To add a new newsletter to the site: add `{id}.json`, add entry to `newsletters.
 
 ### 사실 확인 없이 쓰지 말 것
 
-노션 요청문과 출처 페이지에 없는 **사실**을 문장으로 만들지 않는다.
+구글 독스 원고와 출처 페이지에 없는 **사실**을 문장으로 만들지 않는다.
 
 - **없는 인과**: 앨범과 후원을 연결한 "늘 보내주시는 마음이 있었기에 이 앨범이 나올 수 있었습니다" → 김동산 님과 밴드가 만든 앨범이고 예술해방전선 후원금이 들어간 작업이 아니다.
 - **없는 운영 규칙**: "좌석이 넉넉하지 않아 먼저 답을 주신 순서로 자리를 잡겠습니다" → 확인되지 않은 운영 방식. 초대는 감사와 회신 요청만 담는다.
@@ -272,18 +272,24 @@ To add a new newsletter to the site: add `{id}.json`, add entry to `newsletters.
 ]
 ```
 
-## Full Newsletter Publishing Workflow (Notion → Deploy → Mailing)
+## Full Newsletter Publishing Workflow (Google Docs → Deploy → Mailing)
 
-When the user provides a Notion page URL for a new 활동 보고:
+When the user provides a Google Docs share link for a new 활동 보고:
 
-1. **Read Notion page** — use `mcp__claude_ai_Notion__fetch` to get page content (text blocks + image URLs)
-2. **Download & convert images** — Notion image URLs are temporary (S3 signed URLs, expire in ~1h); download and convert immediately:
+1. **Read Google Docs** — the doc must be shared as "링크가 있는 모든 사용자 보기" (anyone with the link can view). Export it as docx and extract text + images:
    ```bash
-   node scripts/download-newsletter-images.js <id> <url1> <url2> ...
+   node scripts/fetch-google-doc.js "<구글 독스 링크 또는 문서 ID>"
+   # prints headings/paragraphs/links/images in document order
+   # copies embedded images to private/gdoc-import/{docId}/images/ (gitignored)
+   ```
+   Google Docs has no per-image public URL, so images cannot be downloaded directly like Notion's. If the script gets a Google login page, ask the user to open link sharing (or send a docx export) instead of retrying.
+2. **Convert images to WebP** — pass the extracted image paths (or any external image URLs) to the same script:
+   ```bash
+   node scripts/download-newsletter-images.js <id> "private/gdoc-import/{docId}/images/image1.png" ...
    # saves to public/images/news/{id}/01.webp, 02.webp, ...
    # prints relative paths for use in block JSON
    ```
-3. **Build block JSON** — convert Notion content to `src/data/newsletters/{id}.json` block format (heading/paragraph/image/link/ledger). Enrich text as needed.
+3. **Build block JSON** — convert the doc content to `src/data/newsletters/{id}.json` block format (heading/paragraph/image/link/ledger). Google Docs inline formatting (bold, color) has no block equivalent and is dropped; only H2 sections, paragraphs, images, and links map over. Enrich text as needed.
 4. **Register newsletter** — add entry to `src/data/newsletters.json` (id, title, publishDate, summary, highlights[], thumbnail=first image path). Add import + entry to `src/data/newsletterContent.ts`.
 5. **Deploy** — `git add`, commit, push → Vercel deploys automatically.
 6. **Send mailing** — `node scripts/send-mailing.js <id> --send`
@@ -300,14 +306,17 @@ Image numbering: existing files in `public/images/news/{id}/` are not overwritte
 from the next number. `--overwrite` **deletes** the existing `NN.webp` files and restarts at 01 — it has
 to, otherwise a shorter re-run leaves stale images from the previous run mixed in.
 
-`download-newsletter-images.js` retries each URL up to 3 times with a 30s timeout, but gives up
-immediately on 401/403/404 since an expired S3 signature will not recover. If any image fails, it
-prints the failed URLs and exits non-zero — do not proceed to step 3 with a partial set.
+`download-newsletter-images.js` accepts local file paths (e.g. images extracted from Google Docs) as
+well as external URLs. Each URL is retried up to 3 times with a 30s timeout, but gives up
+immediately on 401/403/404 since an expired signature will not recover. If any image fails, it
+prints the failed sources and exits non-zero — do not proceed to step 3 with a partial set.
 
 ## Other Scripts
 
 These are one-off or occasional tools, not part of the monthly workflow:
 
+- `scripts/fetch-google-doc.js` — helper for the monthly workflow: exports a link-shared Google Doc
+  as docx, prints its content in order, and copies embedded images to `private/gdoc-import/`.
 - `scripts/parse-ledger.js` — rebuilt `accounting.json` from `docs/예술해방전선 가계부.xlsx`.
   One-off migration with hardcoded month ranges and manual overrides.
 - `scripts/fetch-newsletter.js` — imported old Stibee newsletters (hardcoded to ids 1–47).

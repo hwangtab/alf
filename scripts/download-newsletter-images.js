@@ -1,11 +1,13 @@
 /**
- * 노션 등 외부 URL 이미지 → public/images/news/{id}/ WebP 변환 스크립트
+ * 외부 URL 또는 로컬 이미지 파일 → public/images/news/{id}/ WebP 변환 스크립트
  *
  * 사용법:
- *   node scripts/download-newsletter-images.js <id> <url1> [url2] ...
+ *   node scripts/download-newsletter-images.js <id> <url또는파일경로1> [2] ...
  *
  * 예시:
  *   node scripts/download-newsletter-images.js 54 https://... https://...
+ *   node scripts/download-newsletter-images.js 54 private/gdoc-import/<docId>/images/image1.png ...
+ *   (구글 독스에서 추출한 이미지 경로: scripts/fetch-google-doc.js 출력 참고)
  *
  * 출력:
  *   public/images/news/{id}/01.webp, 02.webp, ...
@@ -31,13 +33,14 @@ const overwrite = process.argv.includes('--overwrite');
 if (args.length < 2) {
   const usage = [
     '사용법:',
-    '  node scripts/download-newsletter-images.js <id> <url1> [url2] ...',
+    '  node scripts/download-newsletter-images.js <id> <url또는파일경로1> [2] ...',
     '',
     '옵션:',
     '  --overwrite   기존 NN.webp를 삭제하고 01부터 새로 시작',
     '',
     '예시:',
     '  node scripts/download-newsletter-images.js 54 https://example.com/img1.jpg https://example.com/img2.png',
+    '  node scripts/download-newsletter-images.js 54 private/gdoc-import/<docId>/images/image1.png',
     '',
   ].join('\n');
 
@@ -91,16 +94,29 @@ function clearExistingImages() {
 }
 
 // ── 다운로드 설정 ─────────────────────────────────────────────────────
-// 노션 이미지 URL은 만료되는 S3 서명 URL이라, 일시적 실패 한 번이 곧 원본 소실이다.
-// (다시 받으려면 노션 페이지를 열어 새 서명 URL을 얻어야 한다.) 그래서 재시도한다.
+// 외부 URL(서명 URL 등)은 일시적 실패 한 번이 원본 소실로 이어질 수 있어 재시도한다.
+// 로컬 파일 경로(구글 독스 추출 이미지 등)는 네트워크를 타지 않고 바로 읽는다.
 const MAX_ATTEMPTS = 3;
 const TIMEOUT_MS = 30_000;
 const MAX_BYTES = 25 * 1024 * 1024;
 
 const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
-// ── URL에서 버퍼 다운로드 (타임아웃·재시도 포함) ───────────────────────
+// ── URL 또는 로컬 파일에서 버퍼 읽기 (타임아웃·재시도 포함) ────────────
 async function downloadBuffer(url) {
+  // 로컬 파일 경로(또는 file:// URL)면 네트워크 없이 읽는다.
+  const localPath = url.startsWith('file://') ? url.slice('file://'.length) : url;
+  if (fs.existsSync(localPath) && fs.statSync(localPath).isFile()) {
+    const size = fs.statSync(localPath).size;
+    if (size > MAX_BYTES) {
+      throw Object.assign(
+        new Error(`이미지가 너무 큽니다 (${Math.round(size / 1024 / 1024)}MB)`),
+        { permanent: true }
+      );
+    }
+    return fs.readFileSync(localPath);
+  }
+
   let parsed;
   try {
     parsed = new URL(url);
@@ -201,8 +217,9 @@ async function main() {
 
   if (failures.length > 0) {
     console.error(`\n❌ ${failures.length}/${urls.length}장 실패`);
-    console.error('   노션 이미지 URL은 약 1시간 뒤 만료됩니다. 만료됐다면 노션 페이지를');
-    console.error('   다시 열어 새 URL을 얻은 뒤, 아래 주소만 다시 실행하세요:\n');
+    console.error('   외부 URL은 만료됐을 수 있습니다. 구글 독스 이미지라면');
+    console.error('   `node scripts/fetch-google-doc.js <문서 링크>`로 다시 추출한 뒤');
+    console.error('   아래 항목만 다시 실행하세요:\n');
     failures.forEach(f => console.error(`   ${f.url}\n     → ${f.message}`));
     console.error('');
     process.exit(1);
