@@ -40,7 +40,7 @@ export default function SupportPage() {
         {/* 안내 */}
         <div className="grid md:grid-cols-3 gap-4 mb-12">
           {[
-            { icon: '💳', title: '정기 구독', desc: '스튜디오 놀에서 카드를 등록하면 첫 달치가 바로 결제되고, 이후 매월 같은 날 자동 결제됩니다.' },
+            { icon: '💳', title: '정기 구독', desc: '카드를 등록하면 첫 달치가 바로 결제되고, 이후 매월 같은 날 자동 결제됩니다.' },
             { icon: '📬', title: '활동 보고 수신', desc: '매달 예술해방전선의 활동 보고 뉴스레터를 받으실 수 있습니다.' },
             { icon: '✊', title: '연대', desc: '정기 회원이 되어 예술로 저항하고 소외된 이들과 연대하는 활동의 일원이 됩니다.' },
           ].map((item) => (
@@ -54,7 +54,7 @@ export default function SupportPage() {
 
         {/* 구독 안내 */}
         <div className="bg-neutral-900/60 border border-neutral-700 rounded-2xl p-6 md:p-8 text-center">
-          <h2 className="text-2xl font-bold text-white mb-3">스튜디오 놀에서 구독하기</h2>
+          <h2 className="text-2xl font-bold text-white mb-3">구독하기</h2>
           <p className="text-neutral-300 leading-relaxed mb-2">
             토스페이먼츠 카드 정기결제로 매월 후원하실 수 있습니다.
           </p>
@@ -67,7 +67,7 @@ export default function SupportPage() {
             rel="noopener noreferrer"
             className="inline-block w-full bg-primary-red hover:bg-red-700 text-white font-bold py-4 px-8 rounded-lg transition-colors duration-200 text-base"
           >
-            스튜디오 놀에서 구독하기
+            구독하기
           </a>
           <p className="text-xs text-neutral-500 leading-relaxed mt-4">
             카드 자동결제 대신 PayPal·계좌·간편결제로 매달 내고 싶으시면{' '}
