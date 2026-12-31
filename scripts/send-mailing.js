@@ -444,6 +444,7 @@ async function main() {
     console.error('오류: members.csv에서 이메일 열을 찾을 수 없습니다');
     process.exit(1);
   }
+  const statusCol = csvRows[0].indexOf('CMS등록상태');
 
   // 대소문자만 다른 같은 주소로 두 번 발송되지 않도록 소문자 키로 중복을 제거하되,
   // 실제 발송에는 원본 표기를 그대로 쓴다.
@@ -452,6 +453,8 @@ async function main() {
   for (const row of csvRows.slice(1)) {
     const email = (row[emailCol] || '').trim();
     if (!EMAIL_RE.test(email)) continue;
+    // 스튜디오 놀에서 해지된 구독자는 더 보내지 않는다(sync-supporters.js가 남기는 라벨).
+    if (statusCol >= 0 && (row[statusCol] || '').trim() === '스튜디오 놀 해지') continue;
     const key = email.toLowerCase();
     if (seenEmails.has(key)) continue;
     seenEmails.add(key);

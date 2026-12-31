@@ -41,7 +41,7 @@ There is no Framer Motion, FSLightbox, or React Icons in this project — animat
 ```
 src/
 ├── app/                    # Next.js App Router pages
-│   ├── api/               # API routes (newsletter, support, activities)
+│   ├── api/               # API routes (activities)
 │   ├── error.tsx          # Route-level error boundary
 │   ├── global-error.tsx   # Root-layout error boundary
 │   └── globals.css        # Global styles + Tailwind @theme
@@ -101,7 +101,7 @@ loading is changed there, update `--font-sans` / `--font-serif` to match.
 
 - Path alias `@/*` maps to `./src/*`
 - The gallery page reads `public/images/gallery` with `fs.readdirSync` at build time — there is no
-  `/api/gallery` route. API routes are only `support` and `activities`.
+  `/api/gallery` route. API routes are only `activities`.
 - Deployed on Vercel as a normal server build. There is **no** static export and no custom image
   loader; `next/image` optimization is on.
 - Per-route metadata lives in each route's `layout.tsx`. (`activities` is the one exception — it
@@ -111,24 +111,12 @@ loading is changed there, update `--font-sans` / `--font-serif` to match.
   `text-gradient-art`, `body.menu-open`) also live there — they are referenced from
   `error.tsx`, `not-found.tsx`, `HeroSection`, `Footer`, and `MobileMenu`, so deleting them silently
   breaks those pages' styling rather than raising an error.
-- Rate limiting: `src/utils/rate-limit.ts` caps `/api/support` at 3 requests per IP per hour. It is
-  in-memory (per instance), so it is a deterrent, not a hard guarantee. Any new route that sends mail
-  should use it too.
+- Rate limiting: `src/utils/rate-limit.ts` is an in-memory sliding-window helper (per instance, so a
+  deterrent, not a hard guarantee). Any new route that sends mail should use it.
 
 ## Email System (Resend)
 
-All outbound email uses [Resend](https://resend.com). Requires `RESEND_API_KEY` in `.env.local`. Default sender is `예술해방전선 <noreply@alf.seoul.kr>` and the default organization inbox is `alf.seoul.kr@gmail.com`.
-
-Optional overrides:
-- `ALF_EMAIL_FROM` — outbound sender, for example `예술해방전선 <noreply@alf.seoul.kr>`
-- `ALF_ORG_INBOX` — organization notification inbox
-
-If either optional override is present but blank, email routes fail closed with a configuration error instead of silently falling back.
-
-Email templates live in `src/app/api/support/emailTemplates.ts` — exports `escapeHtml`, `supporterNotifyEmail`, `supporterWelcomeEmail`.
-
-Routes:
-- `POST /api/support` — supporter membership signup (full bank/CMS info); notifies org + sends applicant confirmation
+All outbound email uses [Resend](https://resend.com). Requires `RESEND_API_KEY` in `.env.local`. The website has no email-sending API routes; the only sender is `scripts/send-mailing.js` (default sender `예술해방전선 <noreply@alf.seoul.kr>`).
 
 There is no newsletter subscription route. `/api/newsletter` and its `NewsletterSignup` form were both
 removed: the form had already been deleted as dead code, leaving an endpoint that anyone could use to
@@ -140,13 +128,20 @@ a human still had to copy the address over by hand.
 
 ## Supporter Membership System
 
-`/support` page (`src/app/support/`) has a signup form (`SupportForm.tsx`) that collects name, birth date, phone, email, monthly amount, bank account, and CMS consent. On submit it POSTs to `/api/support`, which emails the org with all personal info and sends the applicant a confirmation. **No data is stored on a server** — the org manages its own DB locally.
+`/support` page (`src/app/support/page.tsx`) no longer has a form. It explains the monthly subscription and links out to the Studio Nol artist page (`https://studionol.co.kr/ko/artists/art-liberation-front`), where Studio Nol is the seller and collects card billing through Toss Payments. **No payment or personal data touches this site.**
 
-Validation is shared between client and server via `src/utils/support-validation.ts`, so the form and
-the route can never disagree. A hidden `company` honeypot field short-circuits bot submissions.
+The old CMS signup form, `/api/support`, its email templates, `src/utils/support-validation.ts` and
+`src/utils/email-config.ts` were removed when billing moved to Studio Nol. Old news/issues may still
+refer to "CMS 정기후원"; those are historical and stay untouched.
 
-⚠️ The form does **not** collect 출금일 (withdrawal date) even though `members.csv` has that column,
-so CMS registration still needs a follow-up contact with the applicant.
+### Supporter Sync from Studio Nol
+
+Studio Nol owns the subscription data (name, email, phone, tier amount, status, billing day, signup
+date). The Studio repo exposes a read-only, bearer-authenticated API for the `art-liberation-front`
+artist; `scripts/sync-supporters.js` pulls it and upserts `private/members.csv` by email. Run it
+before the monthly mailing (`npm run sync:supporters`), not on a schedule — there is no polling and no
+webhook. Requires `STUDIO_SYNC_URL` and `STUDIO_SYNC_SECRET` in `.env.local`. It only updates
+subscription status/amount columns and never overwrites manually managed columns (출금일, 은행, 계좌번호, 예금주).
 
 ## Private Member DB & Mailing Tool
 
@@ -220,15 +215,18 @@ To add a new newsletter to the site: add `{id}.json`, add entry to `newsletters.
 
 **골격 (4단락, 그대로 따른다):**
 
-1. `지난 N월 한 달 동안 동지 여러분께서 보내주신 CMS 정기후원은 모두 XX,XXX원이었습니다.`
-2. `지출은 CMS 수수료 33,000원 한 건이었습니다.`
+1. `지난 N월 한 달 동안 동지 여러분께서 보내주신 정기후원은 모두 XX,XXX원이었습니다.`
+2. `지출은 [accounting.json에 적힌 항목과 금액]이었습니다.` (수입원·지출 항목과 숫자는 `src/data/accounting.json`이 정본이다.)
 3. `N월 한 달 동안 수입 XX,XXX원에서 지출 XX,XXX원을 뺀 XX,XXX원이 더해져, 전월 잔액 XXX,XXX원에서 현재 잔액 XXX,XXX원이 되었습니다.`
 4. `N월에도 활동 지출은 없었습니다. 보내주신 마음에 감사드립니다. 늘 함께해 주셔서 고맙습니다.`
+
+수입원이 스튜디오 놀 구독료로 바뀐 뒤에도 정산 비율·플랫폼 수수료 같은 설명은 적지 않는다.
+스튜디오 놀은 같은 운영 주체의 사업체이므로, 장부에 실제로 들어온 숫자만 적으면 된다.
 
 **금지 — 실제로 지적받은 것들:**
 
 - 수입이 적다는 사실을 해설하는 것: "10월 수입은 이 정기후원이 전부였습니다", "한 달에 들어오는 돈이 이만큼입니다", "그마저도 늘지 않고 그대로입니다" → 작은 돈을 나무라는 시비로 읽힌다. **숫자만 적으면 된다.**
-- 수수료를 비율로 말하는 것: "후원금의 절반을 넘습니다" → CMS 수수료는 **매달 정액 33,000원**이다. 수입이 작아 비율이 커 보일 뿐인데, 후원금의 절반이 새는 것처럼 읽히게 만든다. 왜곡이다.
+- 수수료를 비율로 말하는 것: "후원금의 절반을 넘습니다" → 수수료는 정액이거나 정산 방식이 따로 있는 돈이다. 비율로 적으면 수입이 작을 때 수수료가 후원금을 잠식하는 것처럼 읽히게 만든다. 왜곡이다.
 - 반복을 미담으로 포장하는 것: "같은 분들이 한 달도 거르지 않고 보내주고 계신다는 뜻입니다" → 사실이 아니다.
 - 자책·다짐: "부끄러운 숫자입니다만", "자랑할 일은 아닙니다", "허투루 쓰지 않겠습니다", "최소한의 예의"
 - 지출 없는 이유를 변명처럼 붙이는 것: "차비와 밥값은 동지들이 각자 감당했습니다" → "활동 지출은 없었습니다"로 충분하다.

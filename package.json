@@ -14,6 +14,7 @@
     "subset:fonts": "node scripts/subset-fonts.js",
     "generate:newsletters": "node scripts/generate-newsletter-summaries.js",
     "send:mailing": "node scripts/send-mailing.js",
+    "sync:supporters": "node scripts/sync-supporters.js",
     "download:news-images": "node scripts/download-newsletter-images.js"
   },
   "dependencies": {
